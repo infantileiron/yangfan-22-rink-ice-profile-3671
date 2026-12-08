@@ -1,0 +1,58 @@
+{
+  "title": "霜梧冰场·夜班刮冰区段复核",
+  "subtitle": "把双测头冰面网格的有符号高差转成高点刮冰、低洼补冰和重测交接单。",
+  "team": "霜梧社区冰场夜班整冰组 · 8 人，轮值维护一块训练冰面",
+  "workflow": "末场训练结束后，测量员沿板墙基准线走双测头测量车，按条带和格号记下两路高差。班组在电子表格圈出高点，再逐格检查能否合并为一条刮冰区段。",
+  "pain_points": [
+    "高差同时有正值和负值，规则性积冰使正尾很长，原始值的标准差容易被少数高点放大。",
+    "两路读数严重不一致的格子会被平均值掩盖，临近的低洼也容易被混进长刮程。",
+    "候选点、重测点和已经签发的区段共用一份表，交接时需要重新拼接可以下发的连续格。"
+  ],
+  "upstream": "导入同一基准标高下的三轮历史拟合、两轮独立留出和今夜待排测次。每行记录条带、沿行进方向的格号和双测头带符号高差。",
+  "downstream": "复核员按建议选中样点签发，模拟整冰班组消费按连续格合并的已签刮程和三类复核名单。",
+  "labels": {"datasets":"双测头冰面网格","runs":"刮冰排程单","results":"条带测格建议","handoff":"整冰交接","input":"夜班网格轨迹 CSV","action":"计算测格建议"},
+  "algorithm": "仅训练测次拟合 Yeo–Johnson，并按连续网格规划刮程",
+  "method": "先隔离两测头高差之差大于 0.25 mm 的不一致格。用三轮可信历史双测值均值拟合 Yeo–Johnson 最大似然幂参数及变换空间均值、尺度，用独立测次比较原始和变换后的留出偏度。可信待排点同时超过正向标准化阈值和 0.35 mm 高差才建议刮冰；达到 -0.55 mm 的低洼独立分流，无法以平均值代替实地复核。按同测次、同条带和相邻整数格合并刮程；每段签发只覆盖被勾选的格。",
+  "seed_name": "霜梧_训练冰场夜班双测_2026-11-29.csv",
+  "scenario": [
+    "21:10 末场离冰，夜班长导出霜梧_训练冰场夜班双测_2026-11-29.csv。",
+    "21:18 分析员按测次号确认 144 个拟合格、96 个独立留出格和 15 个今晚待排格。",
+    "21:24 使用 1.55 的变换阈值提交夜班排程。",
+    "21:27 核对东侧 2、3 两格合为一段，5 格前的 4 格低洼保留为间隔。",
+    "21:31 把中线 2 格的双测头偏差交回测量员，领取东侧低洼补冰单。",
+    "21:36 复核员勾选东侧 2、3 两格，签发后在同一刮程端点核对已签范围。"
+  ],
+  "columns": [
+    {"key":"sample_id","label":"测格流水号","type":"text"},
+    {"key":"split","label":"测次用途","type":"text","choices":["拟合","留出","待排程"]},
+    {"key":"scan_id","label":"测次编号","type":"text"},
+    {"key":"strip","label":"条带","type":"text","choices":["东侧","中线","西侧"]},
+    {"key":"cell","label":"沿条带格号","type":"number","min":1,"max":120},
+    {"key":"delta_mm","label":"主测头高差（mm）","type":"number","min":-15,"max":15},
+    {"key":"repeat_mm","label":"副测头高差（mm）","type":"number","min":-15,"max":15}
+  ],
+  "parameter": {"key":"scrape_z","label":"高点变换阈值","default":1.55,"min":0.25,"max":4,"step":0.05,"description":"可信测量平均高差至少 0.35 mm，且在训练变换尺度上的正向分数达到阈值，才进入模拟刮程。"},
+  "result_columns": [
+    {"key":"sample_id","label":"测格流水号"},
+    {"key":"scan_id","label":"测次编号"},
+    {"key":"strip","label":"条带"},
+    {"key":"cell","label":"格号"},
+    {"key":"mean_mm","label":"双测均值（mm）"},
+    {"key":"gauge_difference_mm","label":"双测头差值（mm）"},
+    {"key":"transformed_z","label":"变换标准分数"},
+    {"key":"decision","label":"夜班分流"}
+  ],
+  "chart": {"key":"transformed_z","label":"高差的 Yeo–Johnson 标准分数"},
+  "verification": {
+    "path":"/api/domain/scraper-shift/{run_id}",
+    "assertions":[
+      {"sample_id":"SW-N-E02","key":"decision","value":"计划刮冰"},
+      {"sample_id":"SW-N-E03","key":"decision","value":"计划刮冰"},
+      {"sample_id":"SW-N-E04","key":"decision","value":"低洼补冰"},
+      {"sample_id":"SW-N-E05","key":"decision","value":"计划刮冰"},
+      {"sample_id":"SW-N-M02","key":"decision","value":"重测网格"},
+      {"sample_id":"SW-N-M02","key":"gauge_difference_mm","min":0.25},
+      {"sample_id":"SW-N-W01","key":"decision","value":"常规巡检"}
+    ]
+  }
+}
