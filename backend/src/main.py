@@ -8,6 +8,7 @@ from migrations.bootstrap import migrate
 from scripts.seed_demo import seed
 from src.business.profile import PROFILE
 from src.business.routes import router as domain_router
+from src.business.highpoint_routes import router as highpoint_router
 from src.config.settings import SEED_DEMO, Session, engine, redis
 from src.middlewares.headers import add_headers
 from src.middlewares.throttle import login_limit
@@ -35,6 +36,7 @@ app.middleware("http")(add_headers)
 app.include_router(auth.router, prefix="/api")
 app.include_router(workspace.router, prefix="/api")
 app.include_router(domain_router, prefix="/api", dependencies=[Depends(current_account)])
+app.include_router(highpoint_router, prefix="/api", dependencies=[Depends(current_account)])
 
 
 @app.get("/healthz")

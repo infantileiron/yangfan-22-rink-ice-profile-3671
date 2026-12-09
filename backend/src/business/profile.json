@@ -54,5 +54,28 @@
       {"sample_id":"SW-N-M02","key":"gauge_difference_mm","min":0.25},
       {"sample_id":"SW-N-W01","key":"decision","value":"常规巡检"}
     ]
+  },
+  "highpoint": {
+    "title": "条带高点占比交接",
+    "module": "src.business.highpoints",
+    "endpoints": {
+      "analyze": "/api/domain/highpoint-handover/analyze",
+      "ledger_ingest": "/api/domain/highpoint-handover/ledger/ingest",
+      "ledger_issue": "/api/domain/highpoint-handover/ledger/issue",
+      "ledger_issues": "/api/domain/highpoint-handover/ledger/issues",
+      "ledger_latest": "/api/domain/highpoint-handover/ledger/latest"
+    },
+    "cells_per_strip": 120,
+    "sampling": {"板边": 1, "转弯": 1, "直道": 3},
+    "high_mm_default": 0.35,
+    "field_rules": [
+      {"min_ratio": 0.35, "decision": "second_pass", "label": "达到35%，安排第二遍"},
+      {"min_ratio": 0.20, "max_ratio_exclusive": 0.35, "decision": "supplement_survey", "label": "中间区间，列入补测"},
+      {"max_ratio_exclusive": 0.20, "decision": "shift_handover", "label": "低于20%，办理交班"},
+      {"evidence": "coverage<0.90 或 trusted_weight<0.90 或缺条带", "decision": "insufficient_evidence", "label": "证据不足，暂不放行"}
+    ],
+    "accuracy": {"max_strip_deviation_pp": 3.0, "calibration": "历史(常规,闭场复测)配对拟合条带阈值位移；亦可本场 reconcile 对账"},
+    "nfr": {"batch_rows": 4800, "max_analysis_seconds": 1.5, "max_peak_rss_mib": 256},
+    "semantics": ["同一(条带,格号)重试/晚到记录不重复计入", "已签发快照不可被晚到记录改写", "条带占比仅用于定位，不单独定加刮"]
   }
 }

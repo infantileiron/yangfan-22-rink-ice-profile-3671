@@ -2,6 +2,7 @@ from .passes import position, scraper_segments
 from .reinspection import RESURVEY, assess_cell
 from .surveys import mean_height, split_surveys
 from .transforms import fit_reference, skewness, transformed_scores
+from .highpoints import analyze_highpoints
 
 
 def analyze(rows, parameter):
@@ -15,7 +16,7 @@ def analyze(rows, parameter):
     )
     segments = scraper_segments(output)
     remeasure = sum(row["decision"] == RESURVEY for row in output)
-    return {
+    result = {
         "summary": f"{len(output)} 格待交接，共形成 {len(segments)} 段模拟刮程，{remeasure} 格须重测。",
         "rows": output,
         "metrics": [
@@ -32,3 +33,14 @@ def analyze(rows, parameter):
             "刮程只表达同一条带可连续复核的格。交接端点单独列出签发后覆盖的区段。",
         ],
     }
+    # 附加：按条带的冰面高点占比交接视图（抽样权重还原 + 处置结论）。
+    # 它只用于条带定位与全场排班，不改变上面的逐格刮程建议。
+    try:
+        result["highpoint_handover"] = analyze_highpoints(candidates)
+    except Exception as exc:  # 附加视图不得拖垮既有的刮程计算主链路
+        result["highpoint_handover"] = {
+            "schema": "ice-highpoint-handover/v1",
+            "status": "unavailable",
+            "error": str(exc),
+        }
+    return result
